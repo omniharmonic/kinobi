@@ -6,10 +6,19 @@
   "type": "module",
   "scripts": {
     "dev": "bun --watch src/server.ts",
+    "dev:safe": "while true; do echo '🎯 Starting/Restarting Kinobi...'; bun run dev; echo '⚠️ Kinobi stopped, restarting in 3 seconds...'; sleep 3; done",
+    "dev:monitor": "echo '🎯 Starting Kinobi with process monitoring...' && bun run dev:safe",
     "start": "bun src/server.ts",
+    "start:safe": "while true; do echo '🎯 Starting/Restarting Kinobi (production)...'; bun run start; echo '⚠️ Kinobi stopped, restarting in 5 seconds...'; sleep 5; done",
     "build": "bun build src/client/main.tsx --outdir dist --target browser",
     "test": "bun test",
-    "deploy": "node deploy-val.js"
+    "deploy": "node deploy-val.js",
+    "check-port": "lsof -ti:3000 || echo 'Port 3000 is available'",
+    "kill-port": "lsof -ti:3000 | xargs kill -9 2>/dev/null || echo 'No process found on port 3000'",
+    "health": "curl -f http://localhost:3000 || echo 'Kinobi health check failed'",
+    "logs": "echo 'Monitoring Kinobi logs...' && tail -f kinobi.log 2>/dev/null || echo 'No log file found'",
+    "keeper": "./kinobi-keeper.sh",
+    "production": "echo '🎯 Starting Kinobi in production mode with keeper...' && ./kinobi-keeper.sh"
   },
   "dependencies": {
     "@valtown/sdk": "^1.5.0",

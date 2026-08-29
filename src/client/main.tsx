@@ -299,7 +299,7 @@ function ShitView() {
 
   // Use responsive grid with maximum 4 chores per row
   return (
-    <div className="h-full w-full pt-[32rem] pb-8 px-8 flex items-center justify-center">
+    <div className="h-full w-full pt-8 pb-8 px-8 flex items-start justify-center overflow-y-auto">
       <div className="w-full max-w-7xl grid gap-8 place-items-center" style={{
         gridTemplateColumns: `repeat(${Math.min(chores.length, 4)}, 1fr)`,
         gridAutoRows: 'min-content'
@@ -549,6 +549,27 @@ function TenderSelectionModal({ chore, onClose, onTended }: { chore: Chore; onCl
   const [selectedTender, setSelectedTender] = useState<string | null>(null);
   const [sortedTenders, setSortedTenders] = useState<Tender[]>([]);
 
+  // Handle escape key to close modal
+  useEffect(() => {
+    const handleEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleEscapeKey);
+    return () => {
+      document.removeEventListener('keydown', handleEscapeKey);
+    };
+  }, [onClose]);
+
+  // Handle click outside modal to close
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
+      onClose();
+    }
+  };
+
   async function fetchTendersInternal() {
     if (!syncId) return;
     try {
@@ -656,9 +677,42 @@ function TenderSelectionModal({ chore, onClose, onTended }: { chore: Chore; onCl
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg p-6 w-full max-w-md border-2 border-amber-200 shadow-xl relative z-50">
-        <h2 className="text-2xl mb-4 text-amber-800 font-bold">Who's logging {chore.name}?</h2>
+    <div 
+      className="fixed bg-black bg-opacity-50 z-50 overflow-y-auto"
+      style={{
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh'
+      }}
+      onClick={handleOverlayClick}
+    >
+      <div 
+        className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg p-6 border-2 border-amber-200 shadow-xl"
+        style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '90vw',
+          maxWidth: '400px',
+          maxHeight: '80vh',
+          overflow: 'auto'
+        }}
+      >
+        {/* Close button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-amber-600 hover:text-amber-800 text-xl font-bold w-8 h-8 flex items-center justify-center rounded-full hover:bg-amber-100 transition-colors"
+          disabled={isAdding}
+          title="Close (Esc)"
+        >
+          ×
+        </button>
+        
+        <h2 className="text-2xl mb-4 text-amber-800 font-bold pr-8">Who's logging {chore.name}?</h2>
 
 
         {/* Unified tenders list */}

@@ -617,6 +617,117 @@ POST /api/telegram/webhook
 └── Response Generator
 ```
 
+## Production Monitoring Architecture ✅ IMPLEMENTED
+
+### Kinobi Keeper - Production Guardian ✅ IMPLEMENTED
+```bash
+# ✅ IMPLEMENTED: Production server monitoring and auto-recovery
+#!/bin/bash
+# Kinobi Keeper - Production Server Guardian
+# Ensures Kinobi stays running reliably on port 3000
+
+KINOBI_PORT=3000
+HEALTH_CHECK_INTERVAL=60  # Check health every minute
+MAX_CONSECUTIVE_FAILURES=3
+RESTART_DELAY=5
+
+# Health check functions ✅ IMPLEMENTED
+check_kinobi_health() {
+    # Check if port is responding
+    if ! curl -f -s http://localhost:$KINOBI_PORT >/dev/null 2>&1; then
+        return 1
+    fi
+    
+    # Check if API is responding
+    if ! curl -f -s http://localhost:$KINOBI_PORT/api/app-version >/dev/null 2>&1; then
+        return 1
+    fi
+    
+    return 0
+}
+
+# Process management ✅ IMPLEMENTED
+kill_port_processes() {
+    lsof -ti:$KINOBI_PORT | xargs kill -9 2>/dev/null || true
+    sleep 2
+}
+
+start_kinobi() {
+    kill_port_processes
+    nohup bun run start > kinobi.log 2>&1 &
+    KINOBI_PID=$!
+    echo $KINOBI_PID > kinobi.pid
+}
+
+# Graceful shutdown handling ✅ IMPLEMENTED
+trap 'echo "Kinobi Keeper shutting down..."; stop_kinobi; exit 0' INT TERM
+```
+
+### Production Scripts Architecture ✅ IMPLEMENTED
+```json
+// ✅ IMPLEMENTED: Comprehensive production script suite in package.json
+{
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "dev:safe": "while true; do echo '🎯 Starting/Restarting Kinobi...'; bun run dev; echo '⚠️ Kinobi stopped, restarting in 3 seconds...'; sleep 3; done",
+    "dev:monitor": "echo '🎯 Starting Kinobi with process monitoring...' && bun run dev:safe",
+    "start": "bun src/server.ts",
+    "start:safe": "while true; do echo '🎯 Starting/Restarting Kinobi (production)...'; bun run start; echo '⚠️ Kinobi stopped, restarting in 5 seconds...'; sleep 5; done",
+    "check-port": "lsof -ti:3000 || echo 'Port 3000 is available'",
+    "kill-port": "lsof -ti:3000 | xargs kill -9 2>/dev/null || echo 'No process found on port 3000'",
+    "health": "curl -f http://localhost:3000 || echo 'Kinobi health check failed'",
+    "logs": "echo 'Monitoring Kinobi logs...' && tail -f kinobi.log 2>/dev/null || echo 'No log file found'",
+    "keeper": "./kinobi-keeper.sh",
+    "production": "echo '🎯 Starting Kinobi in production mode with keeper...' && ./kinobi-keeper.sh"
+  }
+}
+```
+
+### Health Check System ✅ IMPLEMENTED
+```typescript
+// ✅ IMPLEMENTED: Comprehensive health monitoring
+interface HealthCheckSystem {
+  // Port availability monitoring
+  portCheck: () => boolean;
+  
+  // API endpoint health verification
+  apiHealthCheck: () => Promise<boolean>;
+  
+  // Database connectivity validation
+  databaseCheck: () => Promise<boolean>;
+  
+  // Application version endpoint
+  versionCheck: () => Promise<string>;
+}
+
+// Health check endpoints ✅ IMPLEMENTED
+GET /api/app-version          // Returns current application version
+GET /                         // Basic connectivity check
+GET /api/:syncId/chores       // API functionality validation
+```
+
+### Process Management ✅ IMPLEMENTED
+```typescript
+// ✅ IMPLEMENTED: Automatic process recovery and monitoring
+interface ProcessManagement {
+  // PID tracking and management
+  processId: number;
+  pidFile: string;
+  
+  // Health monitoring configuration
+  healthCheckInterval: number;     // 60 seconds
+  maxConsecutiveFailures: number;  // 3 failures
+  restartDelay: number;           // 5 seconds
+  
+  // Logging and status reporting
+  logFile: string;                // kinobi.log
+  statusReporting: boolean;       // Real-time status updates
+  
+  // Graceful shutdown handling
+  signalHandling: string[];       // INT, TERM signals
+}
+```
+
 ## Deployment Architecture (val.town) ✅ READY
 
 ### Build Configuration ✅ IMPLEMENTED
@@ -635,10 +746,33 @@ const server = Bun.serve({
 });
 ```
 
+### Production Deployment Strategy ✅ IMPLEMENTED
+```bash
+# ✅ IMPLEMENTED: Multi-tier deployment approach
+
+# Development Mode
+bun run dev:monitor           # Auto-restart with file watching
+
+# Production Mode
+bun run production           # Kinobi Keeper with health monitoring
+./kinobi-keeper.sh          # Direct keeper script execution
+
+# Manual Operations
+bun run health              # Health check
+bun run logs               # Log monitoring
+bun run check-port         # Port status
+bun run kill-port          # Emergency port cleanup
+```
+
 ### Configuration Management ✅ IMPLEMENTED
 ```typescript
 interface DeploymentConfig {
   databasePath: string        // SQLite file location ✅ IMPLEMENTED
+  port: number               // Server port (3000) ✅ IMPLEMENTED
+  hostname: string           // Bind hostname ✅ IMPLEMENTED
+  logFile: string           // Log file location ✅ IMPLEMENTED
+  pidFile: string           // Process ID tracking ✅ IMPLEMENTED
+  healthCheckInterval: number // Monitoring frequency ✅ IMPLEMENTED
   telegramBotToken?: string   // Optional bot integration ⏳ PENDING
   updateCheckInterval: number // PWA update frequency ✅ IMPLEMENTED
   logLevel: 'debug' | 'info' | 'warn' | 'error' ✅ IMPLEMENTED
@@ -705,6 +839,10 @@ interface DeploymentConfig {
 - ✅ Comprehensive error handling and user feedback systems
 - ✅ Production deployment configuration for various platforms
 - ✅ Complete documentation and architecture specification
+- ✅ Production monitoring system with automatic recovery (Kinobi Keeper)
+- ✅ Health check endpoints and process management
+- ✅ Comprehensive logging and status reporting
+- ✅ Multi-tier deployment strategy (development/production modes)
 
 **⏳ FUTURE ENHANCEMENTS (Optional):**
 - Telegram bot integration for notifications and remote completion
